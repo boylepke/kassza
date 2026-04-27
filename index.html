@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e0d0b">
+<title>Kassza Játék</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #1a1917;
+  font-family: 'Nunito', 'Roboto', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none; -webkit-user-select: none;
+}
+
+/* ── MACHINE ── */
+.machine {
+  width: 100vw; height: 100vh;
+  display: flex; flex-direction: column;
+  background: #3e3d3a;
+  border-top: 3px solid #585550; border-left: 3px solid #585550;
+  border-right: 3px solid #1a1917; border-bottom: 3px solid #1a1917;
+}
+
+/* ── LED HEADER ── */
+.led-header {
+  height: 50px; flex-shrink: 0;
+  background: #0e0d0b;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; border-bottom: 2px solid #1a1917;
+}
+.led-title {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Courier New', monospace;
+  font-size: 15px; font-weight: 700; letter-spacing: .16em; color: #9FE1CB;
+}
+.led-dot { width: 10px; height: 10px; border-radius: 50%; background: #1D9E75; border: 2px solid #0f6e56; }
+.led-right { display: flex; align-items: center; gap: 28px; }
+.led-score { font-family: 'Courier New', monospace; font-size: 14px; color: #9FE1CB; letter-spacing: .08em; }
+.led-vents { display: flex; gap: 5px; }
+.led-vent { width: 20px; height: 3px; background: #1a1917; border-radius: 99px; }
+
+/* ── MAIN ── */
+.main-area { flex: 1; min-height: 0; display: flex; }
+
+/* ── SCREEN COLUMN ── */
+.screen-col { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 8px 4px 0 8px; }
+.screen-bezel { flex: 1; min-height: 0; background: #0e0d0b; border-radius: 12px; padding: 4px; display: flex; flex-direction: column; }
+.screen { flex: 1; min-height: 0; background: #fafaf8; border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+
+/* LEGEND */
+.legend { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 6px 14px; background: #f0ede7; border-radius: 8px; border: 1px solid #dedad3; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #555; }
+.legend-item .lval { color: #222; }
+
+/* CARDS */
+.cards { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.card { min-height: 0; border: 1px solid #dedad3; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: #fff; overflow: hidden; }
+.card-label { flex-shrink: 0; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #bbb; }
+
+/* PRICE CARD */
+.item-row { flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
+.avatar { width: 54px; height: 54px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; flex-shrink: 0; letter-spacing: -.03em; }
+.item-name { font-size: 20px; font-weight: 800; color: #1a1917; line-height: 1.1; }
+.item-price { font-size: 28px; font-weight: 800; color: #1A3EA0; line-height: 1; }
+.card-divider { flex-shrink: 0; border: none; border-top: 1px solid #dedad3; }
+.combos-area { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch; }
+.combo-row { display: flex; flex-wrap: wrap; gap: 5px; padding: 5px 0; align-content: flex-start; }
+.vagy-divider { flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 1px 0; }
+.vagy-divider::before, .vagy-divider::after { content: ''; flex: 1; height: 1px; background: #dedad3; }
+.vagy-text { font-size: 10px; font-weight: 800; color: #ccc; letter-spacing: .1em; }
+
+/* PAYMENT CARD */
+.entered-area {
+  flex: 1; min-height: 0;
+  display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 8px; background: #f5f3ee;
+  border-radius: 8px; border: 1.5px dashed #d0ccc4;
+}
+.entered-placeholder { width: 100%; align-self: center; text-align: center; font-size: 12px; color: #c8c4bc; font-style: italic; font-weight: 600; pointer-events: none; }
+.kb-wrap { flex-shrink: 0; display: flex; flex-direction: column; gap: 5px; }
+.shape-keyboard { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.key-btn {
+  position: relative;
+  border: 1px solid #d0ccc4; border-bottom: 4px solid #b4b0a8;
+  border-radius: 10px; background: #f5f3ee;
+  cursor: pointer; padding: 7px 4px 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: transform .06s, border-bottom-width .06s;
+  min-height: 78px;
+}
+.key-btn:active:not(:disabled) { border-bottom-width: 1px; transform: translateY(3px); }
+.key-btn:disabled { opacity: .3; cursor: default; }
+.key-val { font-size: 11px; font-weight: 800; color: #444; }
+.key-count {
+  position: absolute; top: 3px; right: 3px;
+  min-width: 17px; height: 17px; border-radius: 99px;
+  background: #2c2b28; color: #fff;
+  font-size: 10px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 3px; visibility: hidden;
+}
+.key-count.vis { visibility: visible; }
+.kb-controls { display: flex; gap: 5px; }
+.del-btn, .clear-btn {
+  flex: 1; font-family: 'Nunito','Roboto',sans-serif;
+  font-size: 13px; font-weight: 700; padding: 7px 6px;
+  border-radius: 8px; border: 1px solid #d0ccc4; border-bottom: 3px solid #b4b0a8;
+  background: #f5f3ee; cursor: pointer; color: #555;
+  transition: transform .06s, border-bottom-width .06s;
+}
+.del-btn:active:not(:disabled), .clear-btn:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 1px; }
+.del-btn:disabled, .clear-btn:disabled { opacity: .3; cursor: default; }
+.clear-btn { color: #A32D2D; }
+
+/* SHAPE ANIMATION */
+.shape-anim { animation: pop .2s cubic-bezier(.175,.885,.32,1.275) both; }
+@keyframes pop { from { transform: scale(0) rotate(-15deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+
+/* FEEDBACK */
+.fb-area { flex-shrink: 0; height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: #f0ede7; border-radius: 8px; border: 1px solid #dedad3; }
+.fb-face { flex-shrink: 0; display: flex; align-items: center; }
+.fb-text { flex: 1; font-size: 14px; font-weight: 700; color: #888; }
+.fb-ok { color: #3B6D11; } .fb-no { color: #A32D2D; }
+.fb-sub { font-size: 11px; color: #999; flex-shrink: 0; }
+
+/* RECEIPT SLOT */
+.receipt-slot { flex-shrink: 0; height: 10px; background: #0e0d0b; margin: 0 60px 0 70px; border-radius: 0 0 5px 5px; position: relative; }
+.receipt-slot::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 45%; height: 2px; background: #1a1917; border-radius: 99px; }
+
+/* BUTTON COLUMN */
+.btn-col { width: 274px; flex-shrink: 0; padding: 8px 8px 0 4px; display: flex; flex-direction: column; }
+.btn-panel { flex: 1; background: #252320; border-radius: 14px; border-top: 2px solid #303028; border-left: 2px solid #303028; border-right: 2px solid #111; border-bottom: 4px solid #111; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.game-btn { flex: 1; font-family: 'Nunito','Roboto',sans-serif; border: none; border-radius: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; border-bottom: 6px solid rgba(0,0,0,.3); border-right: 2px solid rgba(0,0,0,.15); border-top: 2px solid rgba(255,255,255,.14); transition: transform .08s, border-bottom-width .08s; }
+.game-btn:active:not(:disabled) { border-bottom-width: 1px; transform: translateY(5px); }
+.game-btn:disabled { opacity: .28; cursor: default; }
+.btn-up { background: #EF9F27; } .btn-ok { background: #639922; } .btn-dn { background: #378ADD; }
+.btn-lbl { font-size: 14px; font-weight: 800; color: rgba(255,255,255,.96); text-align: center; line-height: 1.25; }
+.next-container { display: none; flex: 1; flex-direction: column; }
+.next-container.vis { display: flex; }
+.next-full-btn { flex: 1; font-family: 'Nunito','Roboto',sans-serif; font-size: 22px; font-weight: 800; border-radius: 14px; background: #EF9F27; border: none; border-bottom: 6px solid rgba(0,0,0,.3); border-top: 2px solid rgba(255,255,255,.14); color: rgba(255,255,255,.97); cursor: pointer; letter-spacing: .02em; transition: transform .08s, border-bottom-width .08s; }
+.next-full-btn:active { border-bottom-width: 1px; transform: translateY(5px); }
+
+/* BOTTOM STRIP */
+.bottom-strip { height: 28px; flex-shrink: 0; background: #1a1917; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+.coin-group { display: flex; align-items: center; gap: 8px; }
+.coin-slot { width: 56px; height: 12px; background: #0e0d0b; border-radius: 99px; border-top: 2px solid #090908; }
+.coin-lbl, .model-lbl { font-family: 'Courier New', monospace; font-size: 9px; letter-spacing: .08em; color: #3a3835; }
+.vent-row { display: flex; gap: 5px; }
+.vent { width: 22px; height: 3px; background: #0e0d0b; border-radius: 99px; }
+</style>
+</head>
+<body>
+<div class="machine">
+
+  <div class="led-header">
+    <div class="led-title"><span class="led-dot"></span>KASSZA JÁTÉK</div>
+    <div class="led-right">
+      <div class="led-score">HELYES:&nbsp;<span id="sc">0</span>&nbsp;/&nbsp;<span id="tot">0</span></div>
+      <div class="led-vents"><div class="led-vent"></div><div class="led-vent"></div><div class="led-vent"></div><div class="led-vent"></div><div class="led-vent"></div></div>
+    </div>
+  </div>
+
+  <div class="main-area">
+
+    <div class="screen-col">
+      <div class="screen-bezel">
+        <div class="screen">
+
+          <div class="legend" id="legend"></div>
+
+          <div class="cards">
+
+            <!-- Price card -->
+            <div class="card">
+              <div class="card-label">Termék ára</div>
+              <div class="item-row">
+                <div class="avatar" id="avatar"></div>
+                <div>
+                  <div class="item-name" id="iname">—</div>
+                  <div class="item-price" id="iprice">—</div>
+                </div>
+              </div>
+              <hr class="card-divider">
+              <div class="card-label">Lehetséges kombinációk:</div>
+              <div class="combos-area" id="combosArea"></div>
+            </div>
+
+            <!-- Payment card — keyboard input -->
+            <div class="card">
+              <div class="card-label">Vevő fizet — kattints a formákra!</div>
+              <div class="entered-area" id="enteredArea">
+                <div class="entered-placeholder">Kattints az alatta lévő formákra…</div>
+              </div>
+              <hr class="card-divider">
+              <div class="kb-wrap">
+                <div class="shape-keyboard" id="shapeKeyboard"></div>
+                <div class="kb-controls">
+                  <button class="del-btn" id="delBtn" onclick="deleteLastShape()" disabled>← Töröl</button>
+                  <button class="clear-btn" id="clearBtn" onclick="clearShapes()" disabled>✕ Mindent töröl</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="fb-area">
+            <div class="fb-face" id="fbFace"></div>
+            <div class="fb-text" id="fb">Kattints a formákra, majd döntsd el!</div>
+            <div class="fb-sub" id="fbSub"></div>
+          </div>
+
+        </div>
+      </div>
+      <div class="receipt-slot"></div>
+    </div>
+
+    <div class="btn-col">
+      <div class="btn-panel">
+        <button class="game-btn btn-up" id="bLess" onclick="answer('less')" disabled>
+          <svg width="58" height="58" viewBox="0 0 24 24">
+            <path d="M12 2L22.5 14H16V22H8V14H1.5Z" fill="rgba(255,255,255,.95)" stroke="rgba(0,0,0,.07)" stroke-width=".5" stroke-linejoin="round"/>
+          </svg>
+          <span class="btn-lbl">Keveset<br>adott</span>
+        </button>
+        <button class="game-btn btn-ok" id="bExact" onclick="answer('exact')" disabled>
+          <svg width="66" height="66" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="18.5" fill="rgba(255,255,255,.95)" stroke="rgba(0,0,0,.06)" stroke-width=".5"/>
+            <circle cx="13" cy="16" r="3.2" fill="#27500A"/>
+            <circle cx="27" cy="16" r="3.2" fill="#27500A"/>
+            <path d="M10 25.5 Q20 34.5 30 25.5" stroke="#27500A" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+          </svg>
+          <span class="btn-lbl">Pontos!</span>
+        </button>
+        <button class="game-btn btn-dn" id="bMore" onclick="answer('more')" disabled>
+          <svg width="58" height="58" viewBox="0 0 24 24">
+            <path d="M12 22L1.5 10H8V2H16V10H22.5Z" fill="rgba(255,255,255,.95)" stroke="rgba(0,0,0,.07)" stroke-width=".5" stroke-linejoin="round"/>
+          </svg>
+          <span class="btn-lbl">Többet<br>adott</span>
+        </button>
+        <div class="next-container" id="nextContainer">
+          <button class="next-full-btn" onclick="nextRound()">Következő →</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="bottom-strip">
+    <div class="coin-group"><div class="coin-slot"></div><span class="coin-lbl">VISSZÁRÓ</span></div>
+    <span class="model-lbl">KJ-2000 · KASSZA JÁTÉK</span>
+    <div class="vent-row"><div class="vent"></div><div class="vent"></div><div class="vent"></div><div class="vent"></div><div class="vent"></div><div class="vent"></div><div class="vent"></div><div class="vent"></div></div>
+  </div>
+
+</div>
+
+<script>
+/* ─── SHAPES  (yellow / dark-green / red / dark-blue / deep-navy) ─── */
+const SHAPES = [
+  { name:'disc',      val:10,  fill:'#D9A800', stroke:'#7a5c00', label:'10 Ft'  },
+  { name:'square',    val:20,  fill:'#1A5C2A', stroke:'#0a3018', label:'20 Ft'  },
+  { name:'triangle',  val:50,  fill:'#C02018', stroke:'#6a1008', label:'50 Ft'  },
+  { name:'trapezoid', val:100, fill:'#1A3EA0', stroke:'#0d2460', label:'100 Ft' },
+  { name:'hexagon',   val:200, fill:'#0D2260', stroke:'#060e2a', label:'200 Ft' },
+];
+const DENOMS      = [...SHAPES].reverse();
+const SHAPE_ORDER = ['hexagon','trapezoid','triangle','square','disc'];
+
+const GROCERIES = [
+  {name:'Alma',       price:120, init:'AL', bg:'#CECBF6', fg:'#3C3489'},
+  {name:'Tej',        price:200, init:'TE', bg:'#C0DD97', fg:'#27500A'},
+  {name:'Kenyér',     price:160, init:'KE', bg:'#FAC775', fg:'#633806'},
+  {name:'Tojás',      price:80,  init:'TO', bg:'#F5C4B3', fg:'#4A1B0C'},
+  {name:'Banán',      price:90,  init:'BA', bg:'#9FE1CB', fg:'#085041'},
+  {name:'Sajt',       price:250, init:'SA', bg:'#F4C0D1', fg:'#4B1528'},
+  {name:'Narancs',    price:130, init:'NA', bg:'#FAC775', fg:'#412402'},
+  {name:'Répa',       price:60,  init:'RE', bg:'#C0DD97', fg:'#173404'},
+  {name:'Csoki',      price:180, init:'CS', bg:'#F5C4B3', fg:'#711B13'},
+  {name:'Üdítő',      price:150, init:'UD', bg:'#B5D4F4', fg:'#042C53'},
+  {name:'Krumpli',    price:70,  init:'KR', bg:'#D3D1C7', fg:'#2C2C2A'},
+  {name:'Paradicsom', price:110, init:'PA', bg:'#F4C0D1', fg:'#4B1528'},
+];
+
+const FACE_OK = `<svg width="32" height="32" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#639922"/><circle cx="13" cy="16" r="2.8" fill="#EAF3DE"/><circle cx="27" cy="16" r="2.8" fill="#EAF3DE"/><path d="M10 25.5 Q20 34.5 30 25.5" stroke="#EAF3DE" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+const FACE_NO = `<svg width="32" height="32" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#E24B4A"/><circle cx="13" cy="16" r="2.8" fill="white"/><circle cx="27" cy="16" r="2.8" fill="white"/><path d="M11 31 Q20 22 29 31" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+
+/* ─── STATE ─── */
+let score = 0, total = 0, busy = false;
+let currentItem  = null;
+let enteredList  = []; // ordered list of shape names tapped by cashier
+
+/* ─── SVG FACTORY ─── */
+function buildInner(type, size) {
+  const s = SHAPES.find(x => x.name === type);
+  const h = size / 2;
+  switch (type) {
+    case 'disc':
+      return `<circle cx="${h}" cy="${h}" r="${h-2}" fill="${s.fill}" stroke="${s.stroke}" stroke-width="1.8"/>`;
+    case 'square':
+      return `<rect x="2" y="2" width="${size-4}" height="${size-4}" rx="5" fill="${s.fill}" stroke="${s.stroke}" stroke-width="1.8"/>`;
+    case 'triangle':
+      return `<polygon points="${h},3 ${size-2},${size-2} 2,${size-2}" fill="${s.fill}" stroke="${s.stroke}" stroke-width="1.8" stroke-linejoin="round"/>`;
+    case 'trapezoid': {
+      const x1 = Math.round(size*.22), x2 = Math.round(size*.78);
+      return `<polygon points="${x1},3 ${x2},3 ${size-2},${size-2} 2,${size-2}" fill="${s.fill}" stroke="${s.stroke}" stroke-width="1.8" stroke-linejoin="round"/>`;
+    }
+    case 'hexagon': {
+      const r = h-2;
+      const pts = Array.from({length:6},(_,i)=>{
+        const a = Math.PI/3*i - Math.PI/6;
+        return `${(h+r*Math.cos(a)).toFixed(1)},${(h+r*Math.sin(a)).toFixed(1)}`;
+      }).join(' ');
+      return `<polygon points="${pts}" fill="${s.fill}" stroke="${s.stroke}" stroke-width="1.8"/>`;
+    }
+  }
+  return '';
+}
+
+function staticSVG(type, size) {
+  const w = document.createElement('div');
+  w.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${buildInner(type,size)}</svg>`;
+  return w.firstChild;
+}
+
+function animSVG(type, size, delay) {
+  const d = document.createElement('div');
+  d.className = 'shape-anim';
+  d.style.animationDelay = delay + 'ms';
+  d.appendChild(staticSVG(type, size));
+  return d;
+}
+
+/* ─── BUILD LEGEND ─── */
+function buildLegend() {
+  const el = document.getElementById('legend');
+  SHAPES.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'legend-item';
+    div.appendChild(staticSVG(s.name, 26));
+    const lbl = document.createElement('span');
+    lbl.className = 'lval';
+    lbl.textContent = s.label;
+    div.appendChild(lbl);
+    el.appendChild(div);
+  });
+}
+
+/* ─── BUILD SHAPE KEYBOARD ─── */
+function buildShapeKeyboard() {
+  const kb = document.getElementById('shapeKeyboard');
+  SHAPES.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'key-btn';
+    btn.id = 'key-' + s.name;
+    btn.onclick = () => enterShape(s.name);
+    btn.appendChild(staticSVG(s.name, 40));
+    const lbl = document.createElement('span');
+    lbl.className = 'key-val';
+    lbl.textContent = s.label;
+    btn.appendChild(lbl);
+    const cnt = document.createElement('span');
+    cnt.className = 'key-count';
+    cnt.id = 'kc-' + s.name;
+    btn.appendChild(cnt);
+    kb.appendChild(btn);
+  });
+}
+
+/* ─── KEYBOARD INPUT ─── */
+function enterShape(name) {
+  if (busy) return;
+  const count = enteredList.filter(n => n === name).length;
+  if (count >= 8) return;
+  enteredList.push(name);
+  const area = document.getElementById('enteredArea');
+  if (enteredList.length === 1) area.innerHTML = '';   // remove placeholder
+  area.appendChild(animSVG(name, 50, 0));
+  syncState();
+}
+
+function deleteLastShape() {
+  if (busy || !enteredList.length) return;
+  enteredList.pop();
+  const area = document.getElementById('enteredArea');
+  if (area.lastChild) area.removeChild(area.lastChild);
+  if (!enteredList.length) showPlaceholder();
+  syncState();
+}
+
+function clearShapes() {
+  if (busy) return;
+  enteredList = [];
+  showPlaceholder();
+  syncState();
+}
+
+function showPlaceholder() {
+  const area = document.getElementById('enteredArea');
+  area.innerHTML = '';
+  const p = document.createElement('div');
+  p.className = 'entered-placeholder';
+  p.textContent = 'Kattints az alatta lévő formákra…';
+  area.appendChild(p);
+}
+
+function syncState() {
+  /* keyboard button states + count badges */
+  const counts = {};
+  enteredList.forEach(n => counts[n] = (counts[n]||0) + 1);
+  SHAPES.forEach(s => {
+    const c = counts[s.name] || 0;
+    const btn = document.getElementById('key-' + s.name);
+    const cntEl = document.getElementById('kc-' + s.name);
+    if (btn)   btn.disabled = busy || c >= 8;
+    if (cntEl) { cntEl.textContent = c > 0 ? '×'+c : ''; cntEl.className = 'key-count' + (c>0?' vis':''); }
+  });
+  /* del / clear buttons */
+  const has = enteredList.length > 0;
+  document.getElementById('delBtn').disabled   = busy || !has;
+  document.getElementById('clearBtn').disabled = busy || !has;
+  /* answer buttons — enabled only when ≥1 shape entered */
+  document.querySelectorAll('.game-btn').forEach(b => b.disabled = busy || !has);
+}
+
+/* ─── GREEDY BREAKDOWN ─── */
+function greedy(amount) {
+  const res = {};
+  for (const d of DENOMS) {
+    const c = Math.min(Math.floor(amount/d.val), 8);
+    if (c > 0) { res[d.name] = c; amount -= c*d.val; }
+  }
+  return res;
+}
+
+/* ─── COMBINATION GENERATOR (BFS) ─── */
+function totalOf(bd) {
+  return Object.entries(bd).reduce((s,[k,v])=>s+(SHAPES.find(x=>x.name===k)?.val||0)*v, 0);
+}
+function serBd(bd) { return SHAPE_ORDER.map(n=>bd[n]||0).join(','); }
+
+function generateCombinations(amount) {
+  const SWAPS = [
+    ['hexagon',   1, {trapezoid:2}],
+    ['hexagon',   1, {triangle:4}],
+    ['trapezoid', 1, {triangle:2}],
+    ['trapezoid', 1, {triangle:1, square:2, disc:1}],
+    ['trapezoid', 1, {square:5}],
+    ['triangle',  1, {square:2, disc:1}],
+    ['triangle',  1, {disc:5}],
+    ['square',    1, {disc:2}],
+  ];
+  const combos=[], seen=new Set();
+  const base = greedy(amount);
+  combos.push(base); seen.add(serBd(base));
+  const queue = [base];
+  let iter = 0;
+  while (queue.length && combos.length < 3 && iter < 100) {
+    iter++;
+    const curr = queue.shift();
+    for (const [rn,rc,toAdd] of SWAPS) {
+      if ((curr[rn]||0) < rc) continue;
+      const nb = {...curr};
+      nb[rn] -= rc; if (!nb[rn]) delete nb[rn];
+      let ok = true;
+      for (const [k,v] of Object.entries(toAdd)) { nb[k]=(nb[k]||0)+v; if(nb[k]>8){ok=false;break;} }
+      if (!ok || totalOf(nb)!==amount) continue;
+      const key = serBd(nb);
+      if (!seen.has(key)) { seen.add(key); combos.push(nb); if(combos.length>=3)break; queue.push(nb); }
+    }
+  }
+  return combos;
+}
+
+/* ─── RENDER PRICE COMBINATIONS ─── */
+function renderComboRow(bd, delayBase) {
+  const row = document.createElement('div'); row.className='combo-row';
+  let i=0;
+  for (const name of SHAPE_ORDER) { const c=bd[name]||0; for(let j=0;j<c;j++){row.appendChild(animSVG(name,50,delayBase+i*38));i++;} }
+  return row;
+}
+function renderCombinations(combos) {
+  const area = document.getElementById('combosArea'); area.innerHTML='';
+  combos.forEach((bd,idx)=>{
+    if (idx>0) { const dv=document.createElement('div'); dv.className='vagy-divider'; dv.innerHTML='<span class="vagy-text">VAGY</span>'; area.appendChild(dv); }
+    area.appendChild(renderComboRow(bd, idx*160));
+  });
+}
+
+/* ─── GAME FLOW ─── */
+function nextRound() {
+  busy = false;
+  enteredList = [];
+
+  document.getElementById('fbFace').innerHTML = '';
+  document.getElementById('fb').textContent   = 'Kattints a formákra, majd döntsd el!';
+  document.getElementById('fb').className     = 'fb-text';
+  document.getElementById('fbSub').textContent = '';
+
+  document.querySelectorAll('.game-btn').forEach(b => { b.style.display=''; b.disabled=true; });
+  document.getElementById('nextContainer').className = 'next-container';
+
+  showPlaceholder();
+  syncState();
+
+  currentItem = GROCERIES[Math.floor(Math.random()*GROCERIES.length)];
+  document.getElementById('iname').textContent  = currentItem.name;
+  document.getElementById('iprice').textContent = currentItem.price + ' Ft';
+  const av = document.getElementById('avatar');
+  av.textContent = currentItem.init; av.style.background = currentItem.bg; av.style.color = currentItem.fg;
+
+  renderCombinations(generateCombinations(currentItem.price));
+}
+
+function answer(choice) {
+  if (busy || !enteredList.length) return;
+  busy = true; total++;
+  document.getElementById('tot').textContent = total;
+
+  const entered = enteredList.reduce((s,n)=>s+SHAPES.find(x=>x.name===n).val, 0);
+  const actual  = entered===currentItem.price ? 'exact' : entered<currentItem.price ? 'less' : 'more';
+
+  syncState(); // freeze keyboard
+  document.querySelectorAll('.game-btn').forEach(b => b.style.display='none');
+  document.getElementById('nextContainer').className = 'next-container vis';
+
+  const fb     = document.getElementById('fb');
+  const fbSub  = document.getElementById('fbSub');
+  const fbFace = document.getElementById('fbFace');
+  const labels = {exact:'Pontos volt', less:'Keveset adott', more:'Többet adott'};
+
+  if (choice === actual) {
+    score++; document.getElementById('sc').textContent = score;
+    fbFace.innerHTML = FACE_OK;
+    fb.textContent = ['Helyes! Szuper!','Igen, pontosan!','Brávó!','Nagyon jó!'][Math.floor(Math.random()*4)];
+    fb.className = 'fb-text fb-ok';
+    fbSub.textContent = `Megadva: ${entered} Ft`;
+  } else {
+    fbFace.innerHTML = FACE_NO;
+    fb.textContent = 'Nem egészen…';
+    fb.className   = 'fb-text fb-no';
+    fbSub.textContent = `Megadva: ${entered} Ft — Helyes: ${labels[actual]}`;
+  }
+}
+
+/* ─── INIT ─── */
+buildLegend();
+buildShapeKeyboard();
+nextRound();
+</script>
+</body>
+</html>
